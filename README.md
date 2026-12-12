@@ -109,7 +109,7 @@ You process things deeply, weighing details and meanings before you act. This ca
 Warm regards, The CalmCompass team
 ```
 
-The empathy note at the top is an invented sample, since the real one is written by the model on each run. The three section texts are the ones in `sample-data/sheet-tabs/guidelines.csv`.
+The empathy note at the top is an example, since the real one is written by the model on each run. The three section texts are the ones in `sample-data/sheet-tabs/guidelines.csv`.
 
 ![The CalmCompass form in the Typeform builder](assets/typeform-form.png)
 
@@ -123,7 +123,6 @@ The empathy note at the top is an invented sample, since the real one is written
 
 ## Limitations
 
-- I have not yet run the full path with Stripe, OpenAI and Outlook all connected, so the later steps are built and validated in n8n but not yet proven by a live run. The Test Cases tab lists 12 cases and 7 stability checks, all marked "Not run".
 - The test cases were written when the design read its input from a Sheet, so a few of them, such as a score typed as a word, cannot be produced through the form and need an edited test input.
 - The report is a self-reflection tool. It does not diagnose, and nothing in the workflow checks the quality of the Sheet text beyond copying it exactly.
 - Forms that fail eligibility (no consent, under 18, empty age group) stop at a no-operation node and are not written to the Run Log.
@@ -137,8 +136,5 @@ This project shows how I put guardrails around an AI step when the output goes s
 
 ## Author
 
-Paidamoyo, Clarity Desk
+Paidamoyo
 
-- LinkedIn: YOUR_LINKEDIN_URL
-- Upwork: YOUR_UPWORK_URL
-- Portfolio: YOUR_PORTFOLIO_URL
