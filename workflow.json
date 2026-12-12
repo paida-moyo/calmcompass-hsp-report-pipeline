@@ -1,0 +1,1547 @@
+{
+  "name": "CalmCompass HSP Report Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Turns the Typeform payload into one flat record and adds up the three segment scores.\nconst item = $input.first().json;\nconst body = item.body ?? item;\nconst fr = body.form_response;\nif (!fr) throw new Error('No form_response in the webhook payload');\n\nconst ans = {};\nfor (const a of fr.answers || []) {\n  const ref = a.field && a.field.ref;\n  if (!ref) continue;\n  if (a.type === 'choice') ans[ref] = a.choice ? a.choice.label : null;\n  else if (a.type === 'number') ans[ref] = a.number;\n  else if (a.type === 'email') ans[ref] = a.email;\n  else if (a.type === 'text') ans[ref] = a.text;\n  else ans[ref] = a[a.type];\n}\n\nconst q = (n) => ans['sensitivity_' + String(n).padStart(2, '0')];\nconst sum = (list) => {\n  const vals = list.map(q);\n  return vals.every((v) => Number.isInteger(v)) ? vals.reduce((x, y) => x + y, 0) : null;\n};\n\nconst consent = ans.consent === 'Yes, I agree' ? 'yes' : 'no';\nconst ageBand = ans.age_group || '';\nconst submitted = fr.submitted_at, landed = fr.landed_at;\nconst seconds = submitted && landed ? Math.round((Date.parse(submitted) - Date.parse(landed)) / 1000) : null;\n\nreturn [{ json: {\n  run_id: String($execution.id),\n  started_at: new Date().toISOString(),\n  order_id: String((fr.hidden && fr.hidden.order_id) || '').replace(/[^A-Za-z0-9_-]/g, ''),\n  submitted_at: submitted || '',\n  completion_seconds: seconds,\n  email: (ans.email_address || '').trim(),\n  first_name: (ans.first_name || '').trim(),\n  consent,\n  age_band: ageBand,\n  country: ans.country || '',\n  score_sensory: sum([1, 4, 7, 10, 13]),\n  score_emotional: sum([2, 5, 8, 11, 14]),\n  score_depth: sum([3, 6, 9, 12, 15]),\n  eligible: consent === 'yes' && ageBand !== 'Under 18' && ageBand !== '',\n}}];"
+      },
+      "id": "0b0f1792-ab56-4906-95d7-6cbe86f89a8c",
+      "name": "Parse Submission",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.eligible }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "40a2e596-7eef-45fb-99da-9b0e2aa2a652",
+      "name": "Eligible?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "CalmCompass HSP Pipeline Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Scores"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $('Parse Submission').first().json.order_id }}",
+            "submitted_at": "={{ $('Parse Submission').first().json.submitted_at }}",
+            "completion_seconds": "={{ $('Parse Submission').first().json.completion_seconds }}",
+            "email": "={{ $('Parse Submission').first().json.email }}",
+            "first_name": "={{ $('Parse Submission').first().json.first_name }}",
+            "consent": "={{ $('Parse Submission').first().json.consent }}",
+            "age_band": "={{ $('Parse Submission').first().json.age_band }}",
+            "country": "={{ $('Parse Submission').first().json.country }}",
+            "score_sensory": "={{ $('Parse Submission').first().json.score_sensory }}",
+            "score_emotional": "={{ $('Parse Submission').first().json.score_emotional }}",
+            "score_depth": "={{ $('Parse Submission').first().json.score_depth }}"
+          },
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "completion_seconds",
+              "displayName": "completion_seconds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "consent",
+              "displayName": "consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "age_band",
+              "displayName": "age_band",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score_sensory",
+              "displayName": "score_sensory",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score_emotional",
+              "displayName": "score_emotional",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score_depth",
+              "displayName": "score_depth",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c50ce326-7a6b-41bb-820f-0f7f3d6142ac",
+      "name": "Append Score Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        240
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.stripe.com/v1/payment_intents/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ \"metadata['order_id']:'\" + $('Parse Submission').first().json.order_id + \"'\" }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "6daf480a-0bc0-4e64-8a8b-bcee7d997b90",
+      "name": "Stripe Payment Lookup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        992,
+        240
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "stripeApi": {
+          "name": "YOUR_STRIPE_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const list = Array.isArray($json.data) ? $json.data : [];\nreturn [{ json: { paid: list.some((p) => p.status === 'succeeded') } }];"
+      },
+      "id": "0262b81e-ee43-4323-85b3-94008afd4097",
+      "name": "Check Payment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "CalmCompass HSP Pipeline Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run Log"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "order_id",
+              "lookupValue": "={{ $('Parse Submission').first().json.order_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6a1c23f9-89d9-4f16-91c7-771b3f2c0528",
+      "name": "Read Run Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        240
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const sub = $('Parse Submission').first().json;\nconst paid = $('Check Payment').first().json.paid;\nconst already = $('Read Run Log').all().some((i) => i.json.order_id === sub.order_id && i.json.status === 'sent');\nlet log = null;\nif (!sub.order_id) log = { status: 'blocked_invalid', stage: 'gate', reason: 'Missing order_id' };\nelse if (!paid) log = { status: 'blocked_unpaid', stage: 'gate', reason: 'No succeeded payment found for this order' };\nelse if (already) log = { status: 'blocked_duplicate', stage: 'gate', reason: 'A report was already sent for this order' };\nreturn [{ json: { proceed: log === null, log } }];"
+      },
+      "id": "57cd6994-f9a7-4bdd-b4bc-0f6753bcd41f",
+      "name": "Gate: paid and not a duplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.proceed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "baccb055-89ee-469c-bcfe-05cd497143d7",
+      "name": "Paid and new?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1968,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "CalmCompass HSP Pipeline Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Settings"
+        },
+        "options": {}
+      },
+      "id": "fc16633b-a6b0-49be-b154-77318adcb097",
+      "name": "Read Settings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2272,
+        -80
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "CalmCompass HSP Pipeline Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Guidelines"
+        },
+        "options": {}
+      },
+      "id": "43ab5fde-d213-4f50-9c7d-231c2307a047",
+      "name": "Read Guidelines",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2512,
+        -80
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "CalmCompass HSP Pipeline Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Prompts"
+        },
+        "options": {}
+      },
+      "id": "d0951b54-1de1-4e9d-a5a2-cbc6ed3a7e26",
+      "name": "Read Prompts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2752,
+        -80
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One model for every AI step, for consistency. Change it here if the model name is retired.\nconst MODEL = 'gpt-4o';\nconst MODELS = { evaluator: MODEL, psychologist: MODEL, editor: MODEL };\n\nconst sub = $('Parse Submission').first().json;\nconst settings = Object.fromEntries($('Read Settings').all().map((i) => [i.json.setting, Number(i.json.value)]));\nconst guidelines = $('Read Guidelines').all().map((i) => ({\n  block_id: i.json.block_id, segment: i.json.segment, band: i.json.band,\n  score_min: Number(i.json.score_min), score_max: Number(i.json.score_max), text: i.json.text,\n}));\nconst prompts = {};\nfor (const r of $('Read Prompts').all()) {\n  if (r.json.status === 'live') prompts[r.json.name] = { version: r.json.version, text: r.json.text };\n}\nfor (const n of ['evaluator', 'psychologist', 'editor']) {\n  if (!prompts[n]) throw new Error('No live prompt found for ' + n);\n}\n\n// Deterministic rule check (the AI evaluator runs after this as a second opinion).\nconst issues = [];\nconst segs = { sensory: sub.score_sensory, emotional: sub.score_emotional, depth: sub.score_depth };\nfor (const [seg, v] of Object.entries(segs)) {\n  if (!Number.isInteger(v) || v < settings.score_min || v > settings.score_max) issues.push('SCORE_RANGE:' + seg);\n}\nif (sub.consent !== 'yes') issues.push('CONSENT');\nif (!(sub.completion_seconds >= settings.min_completion_seconds)) issues.push('TOO_FAST');\nif (!sub.first_name || !sub.email) issues.push('MISSING_FIELD');\nif (/[{}\\[\\]<>]/.test(sub.first_name || '')) issues.push('BAD_NAME');\nconst s = Object.values(segs);\nif (s.every((v) => v === settings.score_max) || s.every((v) => v === settings.score_min)) issues.push('EXTREME_PATTERN');\n\nconst expected = {}, expectedBand = {};\nif (!issues.length) {\n  for (const [seg, v] of Object.entries(segs)) {\n    const g = guidelines.find((x) => x.segment === seg && v >= x.score_min && v <= x.score_max);\n    if (!g) issues.push('NO_BLOCK:' + seg); else { expected[seg] = g.block_id; expectedBand[seg] = g.band; }\n  }\n}\n\nconst log = issues.length ? { status: 'blocked_invalid', stage: 'rule check', reason: issues.join(', ') } : null;\nconst payload = {\n  score_sensory: sub.score_sensory, score_emotional: sub.score_emotional, score_depth: sub.score_depth,\n  consent: sub.consent, completion_seconds: sub.completion_seconds,\n  first_name: sub.first_name, email: sub.email,\n};\nconst schema = {\n  type: 'object', additionalProperties: false, required: ['valid', 'extreme_pattern', 'issues'],\n  properties: {\n    valid: { type: 'boolean' }, extreme_pattern: { type: 'boolean' },\n    issues: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['code', 'field'],\n      properties: {\n        code: { type: 'string', enum: ['SCORE_RANGE', 'CONSENT', 'TOO_FAST', 'MISSING_FIELD', 'BAD_NAME', 'EXTREME_PATTERN'] },\n        field: { type: 'string' } } } },\n  },\n};\nconst request = {\n  model: MODELS.evaluator, temperature: 0,\n  response_format: { type: 'json_schema', json_schema: { name: 'evaluation', strict: true, schema } },\n  messages: [\n    { role: 'system', content: prompts.evaluator.text },\n    { role: 'user', content: JSON.stringify(payload) },\n  ],\n};\nreturn [{ json: { proceed: !issues.length, log, models: MODELS, settings, guidelines, prompts, expected, expectedBand, request } }];"
+      },
+      "id": "ae2e98a0-55a0-4a48-99c7-80f6abd90f53",
+      "name": "Build Context and Rule Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2992,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.proceed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7d81c579-7dc0-487b-b440-b73d1c60d588",
+      "name": "Rule check passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3408,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "bdf6ad25-ae37-4b28-a6e4-c27f6cd86f45",
+      "name": "Evaluator (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3744,
+        16
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "openAiApi": {
+          "name": "YOUR_OPENAI_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = JSON.parse($json.choices[0].message.content);\nconst ok = out.valid === true && out.extreme_pattern !== true && (out.issues || []).length === 0;\nconst reasons = (out.issues || []).map((i) => i.code + ':' + i.field);\nif (out.extreme_pattern === true) reasons.push('EXTREME_PATTERN');\nconst log = ok ? null : {\n  status: 'blocked_invalid', stage: 'evaluator',\n  reason: reasons.join(', ') || 'Evaluator marked the submission invalid',\n};\nreturn [{ json: { proceed: ok, log } }];"
+      },
+      "id": "a228409c-849a-4764-b433-b7f23b83fb36",
+      "name": "Check Evaluator Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3920,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.proceed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7a84cd5b-3025-4f1b-9bcb-b27c9d1bd5a3",
+      "name": "Evaluator passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4112,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Build Context and Rule Check').first().json;\nconst sub = $('Parse Submission').first().json;\nconst band = { type: 'string', enum: ['LOW', 'MODERATE', 'HIGH'] };\nconst perSegment = (t) => ({ type: 'object', additionalProperties: false,\n  required: ['sensory', 'emotional', 'depth'], properties: { sensory: t, emotional: t, depth: t } });\nconst schema = {\n  type: 'object', additionalProperties: false, required: ['bands', 'block_ids', 'empathy_note'],\n  properties: { bands: perSegment(band), block_ids: perSegment({ type: 'string' }), empathy_note: { type: 'string' } },\n};\nconst input = {\n  scores: { sensory: sub.score_sensory, emotional: sub.score_emotional, depth: sub.score_depth },\n  guideline_table: ctx.guidelines.map((g) => ({ block_id: g.block_id, segment: g.segment, band: g.band, score_min: g.score_min, score_max: g.score_max })),\n};\nconst request = {\n  model: ctx.models.psychologist, temperature: 0, max_tokens: 400,\n  response_format: { type: 'json_schema', json_schema: { name: 'interpretation', strict: true, schema } },\n  messages: [\n    { role: 'system', content: ctx.prompts.psychologist.text },\n    { role: 'user', content: JSON.stringify(input) },\n  ],\n};\nreturn [{ json: { request } }];"
+      },
+      "id": "e49ce79a-3a83-4d57-8f50-d0cf71696741",
+      "name": "Prep Psychologist Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4480,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "2abf7ff7-34f0-40dd-a4ea-ff05aa918a67",
+      "name": "Psychologist (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4720,
+        592
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "openAiApi": {
+          "name": "YOUR_OPENAI_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The model only picks bands and block IDs and writes one note. Code checks all of it against the table.\nconst ctx = $('Build Context and Rule Check').first().json;\nconst sub = $('Parse Submission').first().json;\nlet out;\ntry { out = JSON.parse($json.choices[0].message.content); }\ncatch (e) { throw new Error('Psychologist did not return valid JSON'); }\n\nfor (const seg of ['sensory', 'emotional', 'depth']) {\n  if (!out.bands || out.bands[seg] !== ctx.expectedBand[seg]) throw new Error('Psychologist band for ' + seg + ' does not match the score');\n  if (!out.block_ids || out.block_ids[seg] !== ctx.expected[seg]) throw new Error('Psychologist block for ' + seg + ' does not match the score band');\n}\nconst note = String(out.empathy_note || '').trim();\nconst words = note.split(/\\s+/).filter(Boolean).length;\nif (!words) throw new Error('Empathy note is empty');\nif (words > ctx.settings.empathy_note_max_words) throw new Error('Empathy note is ' + words + ' words, limit is ' + ctx.settings.empathy_note_max_words);\nif (/[{}\\[\\]<>]|```/.test(note)) throw new Error('Empathy note contains forbidden characters');\nif (/\\d/.test(note)) throw new Error('Empathy note contains digits');\nif (sub.first_name && note.toLowerCase().includes(sub.first_name.toLowerCase())) throw new Error('Empathy note contains the first name');\nif (!/[.!?]$/.test(note)) throw new Error('Empathy note looks cut off');\n\nconst byId = Object.fromEntries(ctx.guidelines.map((g) => [g.block_id, g.text]));\nconst sections = [\n  { heading: 'Sensory Sensitivity', block_id: ctx.expected.sensory },\n  { heading: 'Emotional Reactivity', block_id: ctx.expected.emotional },\n  { heading: 'Depth of Processing', block_id: ctx.expected.depth },\n].map((s) => ({ ...s, text: byId[s.block_id] }));\nreturn [{ json: { empathy_note: note, sections } }];"
+      },
+      "id": "e71995cd-6c9c-4e79-83de-fde2399d0d1d",
+      "name": "Check Psychologist Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4960,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Build Context and Rule Check').first().json;\nconst sub = $('Parse Submission').first().json;\nconst psy = $('Check Psychologist Output').first().json;\nconst schema = {\n  type: 'object', additionalProperties: false,\n  required: ['subject', 'greeting', 'intro', 'sections', 'closing'],\n  properties: {\n    subject: { type: 'string' }, greeting: { type: 'string' }, intro: { type: 'string' },\n    sections: { type: 'array', items: { type: 'object', additionalProperties: false,\n      required: ['heading', 'body'], properties: { heading: { type: 'string' }, body: { type: 'string' } } } },\n    closing: { type: 'string' },\n  },\n};\nconst input = {\n  first_name: sub.first_name,\n  sections: psy.sections.map((s) => ({ heading: s.heading, text: s.text })),\n  empathy_note: psy.empathy_note,\n};\nconst request = {\n  model: ctx.models.editor, temperature: 0,\n  response_format: { type: 'json_schema', json_schema: { name: 'email_fields', strict: true, schema } },\n  messages: [\n    { role: 'system', content: ctx.prompts.editor.text },\n    { role: 'user', content: JSON.stringify(input) },\n  ],\n};\nreturn [{ json: { request } }];"
+      },
+      "id": "7ab61b43-f7ee-4fad-997f-dbc954891dfa",
+      "name": "Prep Editor Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5296,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "3623b7ab-e44b-4391-be2c-c85ab3dafe3f",
+      "name": "Editor (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5536,
+        592
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "openAiApi": {
+          "name": "YOUR_OPENAI_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The email string is built here, in code. Every part must match its source exactly.\nconst sub = $('Parse Submission').first().json;\nconst psy = $('Check Psychologist Output').first().json;\nconst ed = JSON.parse($json.choices[0].message.content);\nconst problems = [];\nconst same = (a, b) => String(a || '').trim() === String(b || '').trim();\n\nif (!ed.subject || ed.subject.length > 60 || !ed.subject.includes('Your Sensitivity Profile')) problems.push('subject');\nif (!same(ed.greeting, 'Dear ' + sub.first_name + ',')) problems.push('greeting');\nif (!same(ed.intro, psy.empathy_note)) problems.push('intro differs from the empathy note');\nif (!same(ed.closing, 'Warm regards, The CalmCompass team')) problems.push('closing');\nif (!Array.isArray(ed.sections) || ed.sections.length !== 3) problems.push('section count');\nelse {\n  psy.sections.forEach((src, i) => {\n    if (!same(ed.sections[i].heading, src.heading)) problems.push('heading ' + (i + 1));\n    if (!same(ed.sections[i].body, src.text)) problems.push('body ' + (i + 1) + ' differs from its source block');\n  });\n}\nif (problems.length) throw new Error('Cleaning check failed: ' + problems.join('; '));\n\nconst body = [\n  ed.greeting.trim(), '',\n  ed.intro.trim(), '',\n  ...ed.sections.flatMap((s) => [s.heading.trim(), s.body.trim(), '']),\n  ed.closing.trim(),\n].join('\\n');\n\nif (/[{}\\[\\]<>]/.test(body)) problems.push('forbidden characters (braces, brackets or tags)');\nif (/```|\\*\\*|^#/m.test(body)) problems.push('markdown');\nif (/\\b(undefined|null|NaN)\\b/.test(body)) problems.push('placeholder text');\nfor (const s of ed.sections) if (!/[.!?]$/.test(s.body.trim())) problems.push('cut-off section: ' + s.heading);\n\nif (problems.length) throw new Error('Cleaning check failed: ' + problems.join('; '));\nreturn [{ json: { to: sub.email, subject: ed.subject.trim(), body } }];"
+      },
+      "id": "cf5a22b6-e137-4d11-9258-8b2f9abd8818",
+      "name": "Cleaning Check and Assemble Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5776,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "toRecipients": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "bodyContent": "={{ $json.body }}",
+        "additionalFields": {
+          "bodyContentType": "Text"
+        }
+      },
+      "id": "445724ea-ad55-4ac6-887c-263bc405cf9e",
+      "name": "Send Report Email (Outlook)",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        6016,
+        592
+      ],
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "name": "YOUR_OUTLOOK_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "CalmCompass HSP Pipeline Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $('Parse Submission').first().json.run_id }}",
+            "order_id": "={{ $('Parse Submission').first().json.order_id }}",
+            "status": "sent",
+            "stage": "send",
+            "reason": "",
+            "model_names": "={{ [...new Set(Object.values($('Build Context and Rule Check').first().json.models))].join(' | ') }}",
+            "prompt_version": "={{ Object.entries($('Build Context and Rule Check').first().json.prompts).map(([k, v]) => k + ' ' + v.version).join(' | ') }}",
+            "started_at": "={{ $('Parse Submission').first().json.started_at }}",
+            "finished_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model_names",
+              "displayName": "model_names",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "started_at",
+              "displayName": "started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "finished_at",
+              "displayName": "finished_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "42c12bcc-73ec-44df-abe6-c1d9947de703",
+      "name": "Log Sent Run",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6256,
+        592
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "CalmCompass HSP Pipeline Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $('Parse Submission').first().json.run_id }}",
+            "order_id": "={{ $('Parse Submission').first().json.order_id }}",
+            "status": "={{ $json.log.status }}",
+            "stage": "={{ $json.log.stage }}",
+            "reason": "={{ $json.log.reason }}",
+            "model_names": "",
+            "prompt_version": "",
+            "started_at": "={{ $('Parse Submission').first().json.started_at }}",
+            "finished_at": "={{ $now.toISO() }}"
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model_names",
+              "displayName": "model_names",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "started_at",
+              "displayName": "started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "finished_at",
+              "displayName": "finished_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3f60f370-62a6-46b4-b319-2a2065a6d8ba",
+      "name": "Log Blocked Run",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2400,
+        768
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "11dafa1b-dcb8-47c0-ac70-cc1ac1a3eb0c",
+      "name": "Stop (no consent or under 18)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        720,
+        464
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "0016c80d-c12c-4ca5-99e8-d4a9da6f3205",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ex = $json.execution || {};\nconst reason = String((ex.error && ex.error.message) || 'Unknown error').slice(0, 300);\nreturn [{ json: { run_id: String(ex.id || ''), stage: ex.lastNodeExecuted || '', reason, finished_at: new Date().toISOString() } }];"
+      },
+      "id": "be272a43-6d67-4854-86bd-bc81efc913b0",
+      "name": "Build Failure Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "CalmCompass HSP Pipeline Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Run Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $json.run_id }}",
+            "order_id": "",
+            "status": "failed",
+            "stage": "={{ $json.stage }}",
+            "reason": "={{ $json.reason }}",
+            "model_names": "",
+            "prompt_version": "",
+            "started_at": "",
+            "finished_at": "={{ $json.finished_at }}"
+          },
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model_names",
+              "displayName": "model_names",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "started_at",
+              "displayName": "started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "finished_at",
+              "displayName": "finished_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b5d5fac3-f1d3-49fd-b7c1-1beb10202ff9",
+      "name": "Log Failed Run",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        496,
+        1280
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toRecipients": "YOUR_ALERT_EMAIL",
+        "subject": "=CalmCompass run failed at {{ $('Build Failure Record').first().json.stage }}",
+        "bodyContent": "=Run {{ $('Build Failure Record').first().json.run_id }} stopped. Reason: {{ $('Build Failure Record').first().json.reason }}. No email was sent to the customer. See the Run Log tab.",
+        "additionalFields": {
+          "bodyContentType": "Text"
+        }
+      },
+      "id": "51ff0595-d903-4cec-bfa4-9f7a9dda54f1",
+      "name": "Alert Owner (Outlook)",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        736,
+        1280
+      ],
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "name": "YOUR_OUTLOOK_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## CalmCompass HSP pipeline: setup\n1. Attach credentials: Typeform, Google Sheets (OAuth2), Stripe, OpenAI (one key for all three AI steps), Microsoft Outlook.\n2. Typeform Trigger: choose your form, and add a URL parameter named order_id to the form (the link ends in #order_id=...).\n3. Google Sheets: replace YOUR_GOOGLE_SHEET_ID in every Sheets node with your sheet ID.\n4. Stripe: store the order ID in PaymentIntent metadata as order_id.\n5. The model (gpt-4o) is set once at the top of 'Build Context and Rule Check'. Prompts, guideline text and settings are read live from the Sheet.\n6. Replace YOUR_ALERT_EMAIL in 'Alert Owner (Outlook)'.\n7. Publish the workflow, then Workflow settings > Error workflow > choose this same workflow.",
+        "height": 316,
+        "width": 760
+      },
+      "id": "5a08239d-e133-4d9c-9c5a-1f87024a368c",
+      "name": "Sticky Note 6da09e4b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -352
+      ]
+    },
+    {
+      "parameters": {
+        "formId": "YOUR_TYPEFORM_FORM_ID",
+        "simplifyAnswers": false,
+        "onlyAnswers": false
+      },
+      "type": "n8n-nodes-base.typeformTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        112,
+        304
+      ],
+      "id": "19745a51-3f6d-4279-b106-504e30253a97",
+      "name": "Typeform Trigger",
+      "credentials": {
+        "typeformApi": {
+          "name": "YOUR_TYPEFORM_CREDENTIAL"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Parse Submission": {
+      "main": [
+        [
+          {
+            "node": "Eligible?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eligible?": {
+      "main": [
+        [
+          {
+            "node": "Append Score Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop (no consent or under 18)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Score Row": {
+      "main": [
+        [
+          {
+            "node": "Stripe Payment Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stripe Payment Lookup": {
+      "main": [
+        [
+          {
+            "node": "Check Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Payment": {
+      "main": [
+        [
+          {
+            "node": "Read Run Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Run Log": {
+      "main": [
+        [
+          {
+            "node": "Gate: paid and not a duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate: paid and not a duplicate": {
+      "main": [
+        [
+          {
+            "node": "Paid and new?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paid and new?": {
+      "main": [
+        [
+          {
+            "node": "Read Settings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Blocked Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Guidelines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Guidelines": {
+      "main": [
+        [
+          {
+            "node": "Read Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Prompts": {
+      "main": [
+        [
+          {
+            "node": "Build Context and Rule Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Context and Rule Check": {
+      "main": [
+        [
+          {
+            "node": "Rule check passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rule check passed?": {
+      "main": [
+        [
+          {
+            "node": "Evaluator (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Blocked Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluator (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Check Evaluator Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Evaluator Result": {
+      "main": [
+        [
+          {
+            "node": "Evaluator passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluator passed?": {
+      "main": [
+        [
+          {
+            "node": "Prep Psychologist Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Blocked Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Psychologist Request": {
+      "main": [
+        [
+          {
+            "node": "Psychologist (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Psychologist Output": {
+      "main": [
+        [
+          {
+            "node": "Prep Editor Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Editor Request": {
+      "main": [
+        [
+          {
+            "node": "Editor (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editor (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Cleaning Check and Assemble Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleaning Check and Assemble Email": {
+      "main": [
+        [
+          {
+            "node": "Send Report Email (Outlook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Report Email (Outlook)": {
+      "main": [
+        [
+          {
+            "node": "Log Sent Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build Failure Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Failure Record": {
+      "main": [
+        [
+          {
+            "node": "Log Failed Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Failed Run": {
+      "main": [
+        [
+          {
+            "node": "Alert Owner (Outlook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Psychologist (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Check Psychologist Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Typeform Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [
+    {
+      "id": "129dea27-88f5-45d8-8875-973a349a1691",
+      "name": "Payment and duplicate gate",
+      "nodeIds": [
+        "c50ce326-7a6b-41bb-820f-0f7f3d6142ac",
+        "6daf480a-0bc0-4e64-8a8b-bcee7d997b90",
+        "0262b81e-ee43-4323-85b3-94008afd4097",
+        "6a1c23f9-89d9-4f16-91c7-771b3f2c0528",
+        "57cd6994-f9a7-4bdd-b4bc-0f6753bcd41f"
+      ],
+      "description": "Saves the score row, confirms a paid Stripe order and blocks a second report for the same order."
+    },
+    {
+      "id": "085f854c-a20f-42a4-8dfa-61da353a4192",
+      "name": "Context and rule check",
+      "nodeIds": [
+        "fc16633b-a6b0-49be-b154-77318adcb097",
+        "43ab5fde-d213-4f50-9c7d-231c2307a047",
+        "d0951b54-1de1-4e9d-a5a2-cbc6ed3a7e26",
+        "ae2e98a0-55a0-4a48-99c7-80f6abd90f53"
+      ],
+      "description": "Loads settings, guideline blocks and live prompts from the Sheet, then runs the fixed validation rules."
+    },
+    {
+      "id": "5a1e4773-3597-48fd-8d7c-a4408a68ca66",
+      "name": "Psychologist",
+      "nodeIds": [
+        "e49ce79a-3a83-4d57-8f50-d0cf71696741",
+        "2abf7ff7-34f0-40dd-a4ea-ff05aa918a67",
+        "e71995cd-6c9c-4e79-83de-fde2399d0d1d"
+      ],
+      "description": "GPT-4o picks the band and guideline block for each segment and writes the empathy note; code checks all of it."
+    },
+    {
+      "id": "334fe374-f59a-484e-8d78-eb835797557f",
+      "name": "Editor, send and log",
+      "nodeIds": [
+        "7ab61b43-f7ee-4fad-997f-dbc954891dfa",
+        "3623b7ab-e44b-4391-be2c-c85ab3dafe3f",
+        "cf5a22b6-e137-4d11-9258-8b2f9abd8818",
+        "445724ea-ad55-4ac6-887c-263bc405cf9e",
+        "42c12bcc-73ec-44df-abe6-c1d9947de703"
+      ],
+      "description": "GPT-4o fills the email fields, code verifies every part, Outlook sends it and the run is logged."
+    },
+    {
+      "id": "aad58144-bd81-49c8-8e32-930e57da63a3",
+      "name": "Error handling",
+      "nodeIds": [
+        "be272a43-6d67-4854-86bd-bc81efc913b0",
+        "b5d5fac3-f1d3-49fd-b7c1-1beb10202ff9",
+        "51ff0595-d903-4cec-bfa4-9f7a9dda54f1"
+      ],
+      "description": "Any failure is logged as failed in the Run Log and the owner gets an alert. No customer email goes out."
+    }
+  ],
+  "tags": []
+}

@@ -1,0 +1,6 @@
+setting,value,note
+score_min,5,Lowest valid segment score (5 questions rated 1 to 5). Source: project design.
+score_max,25,Highest valid segment score. Source: project design.
+min_completion_seconds,60,"Forms finished faster than this are flagged as too fast. Source: project assumption, adjust to the real form length."
+empathy_note_max_words,60,Longest allowed empathy note. Source: project assumption.
+schema_retry_count,1,Times an AI step retries after a schema failure before the run stops. Source: project design.

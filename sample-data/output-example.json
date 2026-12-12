@@ -1,0 +1,51 @@
+{
+  "_note": "Made-up sample of the results for the input in input-example.json. The empathy note is invented, since the real one is written by the model on each run. Section texts come from sheet-tabs/guidelines.csv.",
+  "parsed_submission": {
+    "order_id": "CC-1001",
+    "submitted_at": "2026-12-01T09:12:00Z",
+    "completion_seconds": 512,
+    "email": "ana.test@example.com",
+    "first_name": "Ana",
+    "consent": "yes",
+    "age_band": "25-34",
+    "country": "Malawi",
+    "score_sensory": 22,
+    "score_emotional": 14,
+    "score_depth": 19,
+    "eligible": true
+  },
+  "expected_blocks": {
+    "sensory": "SENS-HIGH",
+    "emotional": "EMO-MOD",
+    "depth": "DEPTH-HIGH"
+  },
+  "scores_tab_row": {
+    "order_id": "CC-1001",
+    "submitted_at": "2026-12-01T09:12:00Z",
+    "completion_seconds": 512,
+    "email": "ana.test@example.com",
+    "first_name": "Ana",
+    "consent": "yes",
+    "age_band": "25-34",
+    "country": "Malawi",
+    "score_sensory": 22,
+    "score_emotional": 14,
+    "score_depth": 19
+  },
+  "email": {
+    "to": "ana.test@example.com",
+    "subject": "Your Sensitivity Profile, Ana",
+    "body": "Dear Ana,\n\nIt sounds like you move through the world with real care, noticing a lot and giving things the thought they deserve. Take that as a strength to look after rather than a problem to fix, and give yourself the quiet time you need to recharge.\n\nSensory Sensitivity\nYou pick up sensory detail very easily, such as light, sound and texture. Busy settings may tire you faster than they tire others.\n\nEmotional Reactivity\nYou feel things clearly and can usually recover your balance with a little time.\n\nDepth of Processing\nYou process things deeply, weighing details and meanings before you act. This care often shows in your work and your relationships.\n\nWarm regards, The CalmCompass team"
+  },
+  "run_log_row": {
+    "run_id": "101",
+    "order_id": "CC-1001",
+    "status": "sent",
+    "stage": "send",
+    "reason": "",
+    "model_names": "gpt-4o",
+    "prompt_version": "evaluator v1.0 | psychologist v1.0 | editor v1.0",
+    "started_at": "2026-12-01T09:12:03.000Z",
+    "finished_at": "2026-12-01T09:12:19.000Z"
+  }
+}

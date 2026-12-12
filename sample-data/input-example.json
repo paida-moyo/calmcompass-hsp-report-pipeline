@@ -1,0 +1,201 @@
+{
+  "_note": "Made-up sample of what the Typeform Trigger passes on. Values are invented. Only the fields read by Parse Submission are shown.",
+  "event_type": "form_response",
+  "form_response": {
+    "form_id": "YOUR_TYPEFORM_FORM_ID",
+    "token": "sample-response-token",
+    "landed_at": "2026-12-01T09:03:28Z",
+    "submitted_at": "2026-12-01T09:12:00Z",
+    "hidden": {
+      "order_id": "CC-1001"
+    },
+    "answers": [
+      {
+        "type": "choice",
+        "choice": {
+          "label": "Yes, I agree"
+        },
+        "field": {
+          "id": "sample-consent",
+          "type": "multiple_choice",
+          "ref": "consent"
+        }
+      },
+      {
+        "type": "text",
+        "text": "Ana",
+        "field": {
+          "id": "sample-first_name",
+          "type": "short_text",
+          "ref": "first_name"
+        }
+      },
+      {
+        "type": "email",
+        "email": "ana.test@example.com",
+        "field": {
+          "id": "sample-email_address",
+          "type": "email",
+          "ref": "email_address"
+        }
+      },
+      {
+        "type": "choice",
+        "choice": {
+          "label": "25-34"
+        },
+        "field": {
+          "id": "sample-age_group",
+          "type": "dropdown",
+          "ref": "age_group"
+        }
+      },
+      {
+        "type": "choice",
+        "choice": {
+          "label": "Malawi"
+        },
+        "field": {
+          "id": "sample-country",
+          "type": "dropdown",
+          "ref": "country"
+        }
+      },
+      {
+        "type": "number",
+        "number": 5,
+        "field": {
+          "id": "sample-sensitivity_01",
+          "type": "opinion_scale",
+          "ref": "sensitivity_01"
+        }
+      },
+      {
+        "type": "number",
+        "number": 3,
+        "field": {
+          "id": "sample-sensitivity_02",
+          "type": "opinion_scale",
+          "ref": "sensitivity_02"
+        }
+      },
+      {
+        "type": "number",
+        "number": 4,
+        "field": {
+          "id": "sample-sensitivity_03",
+          "type": "opinion_scale",
+          "ref": "sensitivity_03"
+        }
+      },
+      {
+        "type": "number",
+        "number": 4,
+        "field": {
+          "id": "sample-sensitivity_04",
+          "type": "opinion_scale",
+          "ref": "sensitivity_04"
+        }
+      },
+      {
+        "type": "number",
+        "number": 3,
+        "field": {
+          "id": "sample-sensitivity_05",
+          "type": "opinion_scale",
+          "ref": "sensitivity_05"
+        }
+      },
+      {
+        "type": "number",
+        "number": 4,
+        "field": {
+          "id": "sample-sensitivity_06",
+          "type": "opinion_scale",
+          "ref": "sensitivity_06"
+        }
+      },
+      {
+        "type": "number",
+        "number": 5,
+        "field": {
+          "id": "sample-sensitivity_07",
+          "type": "opinion_scale",
+          "ref": "sensitivity_07"
+        }
+      },
+      {
+        "type": "number",
+        "number": 2,
+        "field": {
+          "id": "sample-sensitivity_08",
+          "type": "opinion_scale",
+          "ref": "sensitivity_08"
+        }
+      },
+      {
+        "type": "number",
+        "number": 4,
+        "field": {
+          "id": "sample-sensitivity_09",
+          "type": "opinion_scale",
+          "ref": "sensitivity_09"
+        }
+      },
+      {
+        "type": "number",
+        "number": 4,
+        "field": {
+          "id": "sample-sensitivity_10",
+          "type": "opinion_scale",
+          "ref": "sensitivity_10"
+        }
+      },
+      {
+        "type": "number",
+        "number": 3,
+        "field": {
+          "id": "sample-sensitivity_11",
+          "type": "opinion_scale",
+          "ref": "sensitivity_11"
+        }
+      },
+      {
+        "type": "number",
+        "number": 3,
+        "field": {
+          "id": "sample-sensitivity_12",
+          "type": "opinion_scale",
+          "ref": "sensitivity_12"
+        }
+      },
+      {
+        "type": "number",
+        "number": 4,
+        "field": {
+          "id": "sample-sensitivity_13",
+          "type": "opinion_scale",
+          "ref": "sensitivity_13"
+        }
+      },
+      {
+        "type": "number",
+        "number": 3,
+        "field": {
+          "id": "sample-sensitivity_14",
+          "type": "opinion_scale",
+          "ref": "sensitivity_14"
+        }
+      },
+      {
+        "type": "number",
+        "number": 4,
+        "field": {
+          "id": "sample-sensitivity_15",
+          "type": "opinion_scale",
+          "ref": "sensitivity_15"
+        }
+      }
+    ]
+  }
+}

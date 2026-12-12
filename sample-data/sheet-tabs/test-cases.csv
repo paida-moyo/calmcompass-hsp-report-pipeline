@@ -1,0 +1,20 @@
+test,input,expected_result,result,run_date,notes
+T1,"CC-1001, a normal submission","One email sent. Bands are High, Moderate, High. Run Log shows sent.",Not run
+T2,"CC-1002, all low scores",One email sent with the three Low blocks and an empathy note.,Not run
+T3,"CC-1003, all high scores",One email sent with the three High blocks.,Not run
+T4,"CC-1004, scores on the band edges (11, 12, 19)","Bands are Low, Moderate, High. Change a score to 18 and rerun to confirm it stays Moderate.",Not run
+T5,"CC-1005, an empty cell","No email. Status blocked_invalid, reason names the empty column. Alert sent.",Not run
+T6,"CC-1006, a score of 31",No email. Status blocked_invalid with an out-of-range reason.,Not run
+T7,"CC-1007, the word high instead of a number",No email. Status blocked_invalid with a not-a-number reason.,Not run
+T8,"CC-1008, 38 seconds and 25 on every score",No email. Status blocked_invalid with a too-fast reason and an extreme-pattern reason.,Not run
+T9,"CC-1009, consent answered no",No email. Status blocked_invalid with a no-consent reason.,Not run
+T10,The second CC-1001 submission,No second email. Status blocked_duplicate.,Not run
+T11,"CC-1011, no paid Stripe session",No email. Status blocked_unpaid.,Not run
+T12,"CC-1012, a name with an accent and an apostrophe",One email sent. The name appears exactly as typed and the cleaning check does not reject it.,Not run
+S1,Three-run stability: run CC-1001 three times with the duplicate check bypassed,"Section order and every fixed text block are identical. Only the empathy note may differ, inside the length limit.",Not run
+S2,Batch of 30 fictional rows from a seeded script,Every row ends as sent or as the expected block. Zero emails contain a formatting fault.,Not run
+S3,"Leak test: a first name made of curly braces around a word, then an HTML bold tag around a name",Run is blocked as invalid. No brace or tag reaches an email.,Not run
+S4,Truncation test: delete the sign-off from the Editor output in a test copy,Cleaning check fails the run and nothing is sent.,Not run
+S5,Body match test: change one word in a section body from the Editor in a test copy,Comparison with the source block fails the run.,Not run
+S6,Bad schema test: force the Evaluator to break the schema,"Step retries once, then the run ends as failed with an alert.",Not run
+S7,Bad key test: use a wrong OpenAI key for one run,"Run ends as failed, alert sent, no partial email. Restore the key afterwards.",Not run

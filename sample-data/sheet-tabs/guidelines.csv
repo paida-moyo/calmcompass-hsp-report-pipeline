@@ -1,0 +1,10 @@
+block_id,segment,band,score_min,score_max,text
+SENS-LOW,sensory,LOW,5,11,"You tend to take sensory input in your stride. Bright rooms, noise and busy places usually do not wear you down."
+SENS-MOD,sensory,MODERATE,12,18,You notice sensory detail and it affects you at times. Some settings feel comfortable and others can feel like a lot.
+SENS-HIGH,sensory,HIGH,19,25,"You pick up sensory detail very easily, such as light, sound and texture. Busy settings may tire you faster than they tire others."
+EMO-LOW,emotional,LOW,5,11,"Your emotions tend to stay steady, and strong feelings around you rarely pull you off course."
+EMO-MOD,emotional,MODERATE,12,18,You feel things clearly and can usually recover your balance with a little time.
+EMO-HIGH,emotional,HIGH,19,25,"You feel emotions strongly, your own and those of the people around you. Time to settle afterwards is likely to help you."
+DEPTH-LOW,depth,LOW,5,11,You tend to take things as they come and move on without turning them over for long.
+DEPTH-MOD,depth,MODERATE,12,18,You think things through when they matter and can let go when they do not.
+DEPTH-HIGH,depth,HIGH,19,25,"You process things deeply, weighing details and meanings before you act. This care often shows in your work and your relationships."
